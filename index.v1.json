@@ -80,6 +80,51 @@
           "evals": []
         }
       }
+    },
+    "scatter-trigger-feature": {
+      "title": "Hoạt cảnh symbol kích hoạt feature, làm thành feature riêng",
+      "description": "Làm hoạt cảnh scatter (symbol kích hoạt feature) thành một feature riêng của game ở afterWins, trước popup intro. Dùng khi dev nói: diễn scatter trước free spins, scatter nhấp nháy khi trúng feature, hiệu ứng ăn scatter, animation trigger feature.",
+      "authors": [
+        {
+          "name": "slot-engine"
+        }
+      ],
+      "license": "MIT",
+      "category": "presentation",
+      "tags": [
+        "scatter",
+        "free-spins",
+        "trigger",
+        "presenter",
+        "board-claim"
+      ],
+      "latest": "0.1.0",
+      "versions": {
+        "0.1.0": {
+          "engine": ">=0.0.0 <1.0.0",
+          "level": 0,
+          "trust": "community",
+          "integrity": "sha256:0376cc3f2fd527eff3111e5a4a1cefe1c8f0430402e26913285d865a9129f579",
+          "bundle": "bundles/scatter-trigger-feature/0.1.0.pack.json",
+          "publishedAt": "2026-12-11",
+          "provides": {
+            "features": [],
+            "controllers": []
+          },
+          "requires": {
+            "features": [
+              "freeSpins"
+            ],
+            "skills": []
+          },
+          "permissions": {
+            "network": false,
+            "scripts": []
+          },
+          "yanked": null,
+          "evals": []
+        }
+      }
     }
   }
 }
