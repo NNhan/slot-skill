@@ -1,0 +1,10 @@
+{"v":1,"seq":1,"t":"2026-12-11T02:02:07.806Z","tool":"scene.tree","kinds":[],"ok":true,"ms":1}
+{"v":1,"seq":2,"t":"2026-12-11T02:02:07.818Z","tool":"registry","kinds":[],"ok":true,"ms":10}
+{"v":1,"seq":1,"t":"2026-12-11T02:04:46.802Z","tool":"feature.add","kinds":["feature.add"],"ok":true,"docVersion":1,"ms":19}
+{"v":1,"seq":2,"t":"2026-12-11T02:04:46.809Z","tool":"prefab.instantiate","kinds":["node.add"],"ok":true,"docVersion":2,"ms":4}
+{"v":1,"seq":3,"t":"2026-12-11T02:04:46.812Z","tool":"prefab.instantiate","kinds":["node.add"],"ok":true,"docVersion":3,"ms":2}
+{"v":1,"seq":4,"t":"2026-12-11T02:04:46.816Z","tool":"feature.add","kinds":["feature.add"],"ok":true,"docVersion":4,"ms":2}
+{"v":1,"seq":5,"t":"2026-12-11T02:04:46.819Z","tool":"prefab.instantiate","kinds":["node.add"],"ok":true,"docVersion":5,"ms":2}
+{"v":1,"seq":6,"t":"2026-12-11T02:04:46.828Z","tool":"feature.bind","kinds":["node.set"],"ok":true,"docVersion":6,"ms":8}
+{"v":1,"seq":7,"t":"2026-12-11T02:04:46.830Z","tool":"check","kinds":[],"ok":true,"ms":1}
+{"v":1,"seq":8,"t":"2026-12-11T02:04:46.835Z","tool":"scene.save","kinds":[],"ok":true,"ms":4}

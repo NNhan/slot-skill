@@ -1,0 +1,36 @@
+{
+  "$schema": "slot://schema/skill@1",
+  "formatVersion": 1,
+  "id": "scatter-trigger-feature",
+  "version": "0.1.0",
+  "title": "Hoạt cảnh symbol kích hoạt feature, làm thành feature riêng",
+  "description": "Làm hoạt cảnh scatter (symbol kích hoạt feature) thành một feature riêng của game ở afterWins, trước popup intro. Dùng khi dev nói: diễn scatter trước free spins, scatter nhấp nháy khi trúng feature, hiệu ứng ăn scatter, animation trigger feature.",
+  "authors": [
+    {
+      "name": "slot-engine"
+    }
+  ],
+  "license": "MIT",
+  "category": "presentation",
+  "tags": [
+    "scatter",
+    "free-spins",
+    "trigger",
+    "presenter",
+    "board-claim"
+  ],
+  "engine": ">=0.0.0 <1.0.0",
+  "requires": {
+    "features": [
+      "freeSpins"
+    ]
+  },
+  "permissions": {
+    "network": false,
+    "scripts": []
+  },
+  "install": [],
+  "eval": {
+    "task": "eval"
+  }
+}

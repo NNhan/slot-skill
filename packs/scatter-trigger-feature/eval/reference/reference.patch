@@ -1,0 +1,780 @@
+diff --git a/manifest.json b/manifest.json
+index e8ed9ea..2fa1b55 100644
+--- a/manifest.json
++++ b/manifest.json
+@@ -65,5 +65,15 @@
+   "pipeline": {
+     "budgetMs": {}
+   },
+-  "features": {}
++  "features": {
++    "freeSpins": {},
++    "scatterTrigger": {
++      "symbols": [
++        1
++      ],
++      "features": [
++        "freeSpins"
++      ]
++    }
++  }
+ }
+diff --git a/package.json b/package.json
+index 2472831..ec74fd5 100644
+--- a/package.json
++++ b/package.json
+@@ -12,6 +12,7 @@
+   "dependencies": {
+     "@slot/core": "workspace:*",
+     "@slot/features": "workspace:*",
++    "@slot/net": "workspace:*",
+     "@slot/runtime-pixi": "workspace:*",
+     "pixi.js": "7.4.3",
+     "zod": "^4.6.7"
+diff --git a/prefabs/scatterTriggerRoot.prefab.json b/prefabs/scatterTriggerRoot.prefab.json
+new file mode 100644
+index 0000000..3f0a791
+--- /dev/null
++++ b/prefabs/scatterTriggerRoot.prefab.json
+@@ -0,0 +1,26 @@
++{
++  "$schema": "slot://schema/prefab@1",
++  "formatVersion": 1,
++  "id": "scatterTriggerRoot",
++  "root": {
++    "id": "scatterTriggerRoot",
++    "tags": [],
++    "type": "container",
++    "props": {},
++    "transform": {
++      "landscape": {
++        "x": 0,
++        "y": 0,
++        "scaleX": 1,
++        "scaleY": 1,
++        "rotation": 0,
++        "anchorX": 0,
++        "anchorY": 0,
++        "alpha": 1,
++        "visible": true
++      }
++    },
++    "components": [],
++    "children": []
++  }
++}
+diff --git a/scenes/main.scene.json b/scenes/main.scene.json
+index c8827b3..73ff03c 100644
+--- a/scenes/main.scene.json
++++ b/scenes/main.scene.json
+@@ -162,6 +162,29 @@
+             },
+             "components": [],
+             "children": []
++          },
++          {
++            "id": "scatterTriggerLayer",
++            "key": "scatterTrigger.layer",
++            "tags": [],
++            "type": "container",
++            "props": {},
++            "transform": {
++              "landscape": {
++                "x": 0,
++                "y": 0,
++                "scaleX": 1,
++                "scaleY": 1,
++                "rotation": 0,
++                "anchorX": 0,
++                "anchorY": 0,
++                "alpha": 1,
++                "visible": true
++              }
++            },
++            "components": [],
++            "children": [],
++            "prefab": "scatterTriggerRoot"
+           }
+         ]
+       },
+@@ -185,7 +208,31 @@
+           }
+         },
+         "components": [],
+-        "children": []
++        "children": [
++          {
++            "id": "freeSpinsCounter",
++            "key": "freeSpins.counter",
++            "tags": [],
++            "type": "container",
++            "props": {},
++            "transform": {
++              "landscape": {
++                "x": 0,
++                "y": 0,
++                "scaleX": 1,
++                "scaleY": 1,
++                "rotation": 0,
++                "anchorX": 0,
++                "anchorY": 0,
++                "alpha": 1,
++                "visible": true
++              }
++            },
++            "components": [],
++            "children": [],
++            "prefab": "std/freeSpinsCounter"
++          }
++        ]
+       },
+       {
+         "id": "popups",
+@@ -207,7 +254,31 @@
+           }
+         },
+         "components": [],
+-        "children": []
++        "children": [
++          {
++            "id": "freeSpinsPopup",
++            "key": "freeSpins.popup",
++            "tags": [],
++            "type": "container",
++            "props": {},
++            "transform": {
++              "landscape": {
++                "x": 0,
++                "y": 0,
++                "scaleX": 1,
++                "scaleY": 1,
++                "rotation": 0,
++                "anchorX": 0,
++                "anchorY": 0,
++                "alpha": 1,
++                "visible": true
++              }
++            },
++            "components": [],
++            "children": [],
++            "prefab": "std/freeSpinsPopup"
++          }
++        ]
+       }
+     ]
+   }
+diff --git a/src/cheats/index.ts b/src/cheats/index.ts
+new file mode 100644
+index 0000000..0cacbdc
+--- /dev/null
++++ b/src/cheats/index.ts
+@@ -0,0 +1,5 @@
++import { defineCheats } from '@slot/net/cheats';
++import { scatterTriggerCheats } from './scatterTrigger';
++
++/** The game's own cheats (ADR-075 QĐ 6): adding one touches src/cheats only; src/index.ts re-exports this set. */
++export const cheats = defineCheats([...scatterTriggerCheats]);
+diff --git a/src/cheats/scatterTrigger.ts b/src/cheats/scatterTrigger.ts
+new file mode 100644
+index 0000000..9070157
+--- /dev/null
++++ b/src/cheats/scatterTrigger.ts
+@@ -0,0 +1,22 @@
++import { defineCheat } from '@slot/net/cheats';
++
++/** The cheats of scatterTrigger, listed only when the manifest turns scatterTrigger on. Pure: only @slot/core, @slot/net/cheats and files of src/cheats. */
++export const scatterTriggerCheats = [
++    defineCheat({
++        id: 'scatterTrigger.trigger',
++        label: 'Scatters award free spins',
++        feature: 'scatterTrigger',
++        params: {
++            symbol: { kind: 'symbol', label: 'Scatter' },
++            count: { kind: 'number', label: 'Scatters', min: 3, max: 5, step: 1, default: 3 },
++            awarded: { kind: 'number', label: 'Free spins', min: 1, max: 50, step: 1, default: 10 },
++        },
++        mock(ctx, { symbol, count, awarded }) {
++            const quiet = ctx.boards.quiet({ without: [symbol] });
++            if ('error' in quiet) return quiet;
++            const board = ctx.boards.place(quiet, symbol, ctx.topology.reels.slice(0, count).map(r => ({ reel: r.id, row: 1 })));
++            if ('error' in board) return board;
++            return { spin: { board, totalWin: 0, features: { freeSpins: { awarded } } } };
++        },
++    }),
++];
+diff --git a/src/features/scatterTrigger/README.md b/src/features/scatterTrigger/README.md
+new file mode 100644
+index 0000000..3b9c909
+--- /dev/null
++++ b/src/features/scatterTrigger/README.md
+@@ -0,0 +1,33 @@
++<!-- generated by slot gen-docs -->
++# scatterTrigger
++
++Editor label: ScatterTrigger. Turned on by the key `scatterTrigger` in `manifest.features` (opt-in, PLAN §4.1).
++
++## Config
++
++No config fields.
++
++## Bindings
++
++| Binding | Node key | Type | Prefab |
++|---|---|---|---|
++| `root` | `scatterTrigger.root` | `container` | `scatterTriggerRoot` |
++
++## Stages
++
++| Stage | Priority |
++|---|---|
++| `afterWins` | 100 |
++
++## Events
++
++| Event | Description |
++|---|---|
++| `scatterTrigger.start` | the feature begins its presentation |
++| `scatterTrigger.end` | presentation over (also after an abort) |
++
++## Test
++
++The `tests/` folder beside this README (logic, scenario, conformance) runs under vitest: `pnpm vitest run <this folder>`; a project feature also runs with `pnpm slot test --game <id>`.
++
++<!-- hand-written notes: kept by slot gen-docs -->
+diff --git a/src/features/scatterTrigger/headless/Presenter.ts b/src/features/scatterTrigger/headless/Presenter.ts
+new file mode 100644
+index 0000000..59d63c6
+--- /dev/null
++++ b/src/features/scatterTrigger/headless/Presenter.ts
+@@ -0,0 +1,14 @@
++import type { PresenterDeps } from '@slot/core';
++import type { ScatterCell, ScatterTriggerPresenter } from '../presenter';
++
++/** Stub: logs calls, resolves after `durationMs` on the shared clock, honours the signal. */
++export function createPresenter(deps: PresenterDeps): ScatterTriggerPresenter & { readonly calls: string[] } {
++    const calls: string[] = [];
++    return {
++        calls,
++        async show(cells: readonly ScatterCell[], timing: { readonly durationMs: number }, signal: AbortSignal) {
++            calls.push(`show ${cells.map(c => `${c.reel}:${c.row}`).join(',')}`);
++            await deps.clock.delay(timing.durationMs, signal);
++        },
++    };
++}
+diff --git a/src/features/scatterTrigger/logic.ts b/src/features/scatterTrigger/logic.ts
+new file mode 100644
+index 0000000..1617ea1
+--- /dev/null
++++ b/src/features/scatterTrigger/logic.ts
+@@ -0,0 +1,92 @@
++import { z } from 'zod';
++import { defineFeature, lazyPresenter, presentOrSkip } from '@slot/core';
++import type { Board } from '@slot/core';
++import { createPresenter as createHeadlessPresenter } from './headless/Presenter';
++import type { ScatterCell, ScatterTriggerPresenter } from './presenter';
++
++declare module '@slot/core' {
++    interface CoreEvents {
++        'scatterTrigger.start': { spinToken: string; feature: string; cells: readonly ScatterCell[]; retrigger: boolean };
++        'scatterTrigger.end': { spinToken: string };
++    }
++}
++
++/** The field of each trigger payload that counts what was awarded; absent or 0 = no trigger on this spin. */
++export const AWARD_FIELD: Readonly<Record<string, string>> = { freeSpins: 'awarded', bonusPick: 'picks' };
++
++export const scatterTriggerConfigSchema = z.object({
++    /** Symbol ids that trigger (the game's scatter or bonus symbol); empty = nothing to show. */
++    symbols: z.array(z.number().int().min(0)).default([]),
++    /** Features whose trigger the symbols announce, each a key of AWARD_FIELD. */
++    features: z.array(z.string()).default(['freeSpins']),
++    /** Show again when a feature spin retriggers. */
++    onRetrigger: z.boolean().default(false),
++    durationMs: z.number().min(0).default(1500),
++});
++export type ScatterTriggerConfig = z.infer<typeof scatterTriggerConfigSchema>;
++
++export interface ScatterTriggerState {
++    readonly triggers: number;
++}
++
++/** The first of `ids` this result triggers. The owning feature validates its payload; this only reads the count. */
++export function triggeredFeature(features: Readonly<Record<string, unknown>>, ids: readonly string[]): string | null {
++    for (const id of ids) {
++        const payload = features[id];
++        const field = AWARD_FIELD[id];
++        if (field === undefined || typeof payload !== 'object' || payload === null) continue;
++        const count = (payload as Record<string, unknown>)[field];
++        if (typeof count === 'number' && count > 0) return id;
++    }
++    return null;
++}
++
++/** Cells of `board` holding one of `symbols`, reel by reel, row 0 first. */
++export function scatterCells(board: Board, symbols: readonly number[]): ScatterCell[] {
++    const cells: ScatterCell[] = [];
++    board.forEach((column, reel) => {
++        column.forEach((symbol, row) => {
++            if (symbols.includes(symbol)) cells.push({ reel, row, symbol });
++        });
++    });
++    return cells;
++}
++
++export const scatterTrigger = defineFeature<ScatterTriggerConfig, ScatterTriggerState, ScatterTriggerPresenter>({
++    id: 'scatterTrigger',
++    configSchema: scatterTriggerConfigSchema,
++    // The node must sit under reels.board: the borrowed cells are raised into it, above the reel mask.
++    bindings: { layer: { key: 'scatterTrigger.layer', type: 'container', prefab: 'scatterTriggerRoot' } },
++    presenters: { pixi: lazyPresenter(() => import('./pixi/Presenter')), headless: createHeadlessPresenter },
++    initialState: () => ({ triggers: 0 }),
++    stages: {
++        afterWins: {
++            // Below jackpot (200), respin (100) and messageBar (50): the last show before featureTransition opens the intro.
++            priority: 10,
++            run: async ctx => {
++                const feature = triggeredFeature(ctx.result.features, ctx.config.features);
++                if (feature === null) return 'skip';
++                const retrigger = ctx.spin.kind === 'feature' && ctx.spin.feature.id === feature;
++                if (retrigger && !ctx.config.onRetrigger) return 'skip';
++                const cells = scatterCells(ctx.result.board, ctx.config.symbols);
++                if (cells.length === 0) return 'skip';
++                ctx.feature.set(s => ({ triggers: s.triggers + 1 }));
++                // A Spin press during the wins (ADR-077 skipRest) starts this handler aborted: no show, no start event for the sound.
++                if (ctx.signal.aborted) return 'skip';
++                ctx.events.emit('scatterTrigger.start', { spinToken: ctx.spinToken, feature, cells, retrigger });
++                try {
++                    // A skip aborts this handler's signal only: featureTransition still opens the intro.
++                    await presentOrSkip(() => ctx.presenter.show(cells, { durationMs: ctx.config.durationMs }, ctx.signal));
++                } finally {
++                    ctx.events.emit('scatterTrigger.end', { spinToken: ctx.spinToken });
++                }
++            },
++        },
++    },
++    bridge: s => ({ triggers: s.triggers }),
++    editor: { label: 'Scatter trigger' },
++    events: {
++        'scatterTrigger.start': 'the trigger symbols start their show, before the intro of the feature they triggered',
++        'scatterTrigger.end': 'the trigger show is over (also after a skip)',
++    },
++});
+diff --git a/src/features/scatterTrigger/pixi/Presenter.test.ts b/src/features/scatterTrigger/pixi/Presenter.test.ts
+new file mode 100755
+index 0000000..069b3a7
+--- /dev/null
++++ b/src/features/scatterTrigger/pixi/Presenter.test.ts
+@@ -0,0 +1,89 @@
++import { Container, Texture } from 'pixi.js';
++import { DEFAULT_REEL_FEEL, boardPreset, createEventBus, createFrameClock, createReelKinematics, createScopedClock, kinematicReelsOf } from '@slot/core';
++import type { CoreEvents, ReelKinematics } from '@slot/core';
++import { createBoardClaims, createPixiViewFactory, createReelBuilders } from '@slot/runtime-pixi';
++import type { ReelBoardView, ReelView } from '@slot/runtime-pixi';
++import { expectNoBoardClaims } from '@slot/testkit';
++import { describe, expect, it } from 'vitest';
++import { createPresenter } from './Presenter';
++
++const FRAME = 10;
++const SCATTER = 8;
++const COLUMNS = { r0: [1, SCATTER, 2], r1: [3, SCATTER, 4], r2: [5, SCATTER, 6], r3: [1, 2, 3], r4: [4, 5, 6] };
++
++/** A real 5x3 ReelBoardView with texture symbols, landed on COLUMNS; `layer` sits under the board as in the scene. */
++function setup() {
++    const topology = boardPreset('5x3');
++    let kin: ReelKinematics | null = null;
++    const claims = createBoardClaims();
++    const builders = createReelBuilders({ topology, symbolTexture: () => Texture.WHITE, kinematics: () => kin, fillers: [1, 2, 3, 4, 5, 6], claims });
++    const factory = createPixiViewFactory({
++        deps: {
++            texture: () => Texture.EMPTY,
++            bitmapFont: () => 'Num',
++            ttfFamily: () => 'Arial',
++            skeleton: () => {
++                throw new Error('no skeletons here');
++            },
++        },
++        builders,
++    });
++    const board = factory.create({ type: 'reelBoard', id: 'board' }) as ReelBoardView;
++    for (const r of topology.reels) factory.attach(board, factory.create({ type: 'reel', id: r.id, props: { reel: r.id } }));
++    const views = topology.reels.map(r => board.reelView(r.id) as ReelView);
++    let t = 0;
++    const frame = () => {
++        t += FRAME;
++        for (const v of views) v.refresh(t, FRAME);
++    };
++    kin = createReelKinematics({ reels: kinematicReelsOf(topology), feel: DEFAULT_REEL_FEEL, fillers: [1, 2, 3, 4, 5, 6] });
++    kin.startSpin({ at: t, initial: COLUMNS });
++    for (let i = 0; i < 30; i++) frame();
++    kin.scheduleStop({ at: t, symbols: COLUMNS });
++    for (let i = 0; i < 500 && !topology.reels.every(r => kin!.poseAt(r.id, t).phase === 'settled'); i++) frame();
++
++    const layer = new Container();
++    board.addChild(layer);
++    const clock = createFrameClock();
++    const teardown = new AbortController();
++    const deps = { clock, events: createEventBus<CoreEvents>(clock), node: () => layer, scopedClock: createScopedClock(clock, teardown.signal) };
++    const presenter = createPresenter(deps);
++    const step = async (n: number) => {
++        for (let i = 0; i < n; i++) {
++            clock.tick(FRAME);
++            frame();
++            await new Promise<void>(r => queueMicrotask(r));
++        }
++    };
++    return { board, clock, presenter, step };
++}
++
++const CELLS = [0, 1, 2].map(reel => ({ reel, row: 1, symbol: SCATTER }));
++
++describe('scatterTrigger pixi presenter', () => {
++    it('borrows each scatter cell for the show and gives every claim back when it ends', async () => {
++        const w = setup();
++        const done = w.presenter.show(CELLS, { durationMs: 300 }, new AbortController().signal);
++        await w.step(5);
++        expect(w.board.liveClaims().map(c => [c.col, c.row])).toEqual([
++            [0, 1],
++            [1, 1],
++            [2, 1],
++        ]);
++        await w.step(40);
++        await done;
++        expectNoBoardClaims(w.board);
++        expect(w.clock.pending(), 'no delay and no frame subscription left').toEqual({ timers: 0, frames: 0 });
++    });
++
++    it('an abort mid-show rejects and still gives every claim back', async () => {
++        const w = setup();
++        const cut = new AbortController();
++        const done = w.presenter.show(CELLS, { durationMs: 300 }, cut.signal);
++        await w.step(5);
++        cut.abort();
++        await expect(done).rejects.toThrow();
++        expectNoBoardClaims(w.board);
++        expect(w.clock.pending(), 'no delay and no frame subscription left').toEqual({ timers: 0, frames: 0 });
++    });
++});
+diff --git a/src/features/scatterTrigger/pixi/Presenter.ts b/src/features/scatterTrigger/pixi/Presenter.ts
+new file mode 100644
+index 0000000..849b925
+--- /dev/null
++++ b/src/features/scatterTrigger/pixi/Presenter.ts
+@@ -0,0 +1,53 @@
++import type { Container } from 'pixi.js';
++import type { PresenterDeps } from '@slot/core';
++import { ReelBoardView, hostScopedClock } from '@slot/runtime-pixi';
++import type { BoardClaim, CellOverride } from '@slot/runtime-pixi';
++import type { ScatterCell, ScatterTriggerPresenter } from '../presenter';
++
++const PULSES = 3;
++const PEAK_SCALE = 1.25;
++
++/**
++ * The `scatterTrigger.layer` node must sit under the reelBoard node: the borrowed cells draw in it, above the reel mask.
++ * Every cell is borrowed through claimCell for one show and given back in `finally`; the reel stays the one writer of its sprites.
++ */
++export function createPresenter(deps: PresenterDeps): ScatterTriggerPresenter {
++    const layer = deps.node('layer') as Container;
++    let up: Container | null = layer.parent;
++    while (up && !(up instanceof ReelBoardView)) up = up.parent;
++    if (!up) throw new Error('scatterTrigger.layer must be a descendant of the reelBoard node');
++    const board = up as ReelBoardView;
++    const scoped = hostScopedClock(deps);
++
++    return {
++        async show(cells: readonly ScatterCell[], timing: { readonly durationMs: number }, signal: AbortSignal) {
++            const claims: BoardClaim<CellOverride>[] = [];
++            try {
++                for (const c of cells) {
++                    const grid = board.topology.reels[c.reel]?.gridCells[c.row];
++                    if (!grid) continue;
++                    const claim = board.claimCell(grid.col, grid.row, signal);
++                    claim.set({ raise: { layer } });
++                    claims.push(claim);
++                }
++                if (!scoped || timing.durationMs === 0) {
++                    await deps.clock.delay(timing.durationMs, signal);
++                    return;
++                }
++                for (let i = 0; i < PULSES; i++) {
++                    await scoped.tween(
++                        timing.durationMs / PULSES,
++                        'linear',
++                        (_eased, u) => {
++                            const s = 1 + (PEAK_SCALE - 1) * Math.sin(Math.PI * u);
++                            for (const claim of claims) claim.set({ raise: { layer }, scaleX: s, scaleY: s });
++                        },
++                        signal,
++                    );
++                }
++            } finally {
++                for (const claim of claims) claim.release();
++            }
++        },
++    };
++}
+diff --git a/src/features/scatterTrigger/presenter.ts b/src/features/scatterTrigger/presenter.ts
+new file mode 100644
+index 0000000..d1ea100
+--- /dev/null
++++ b/src/features/scatterTrigger/presenter.ts
+@@ -0,0 +1,11 @@
++/** A cell of the result board: `reel` and `row` index `result.board[reel][row]`. */
++export interface ScatterCell {
++    readonly reel: number;
++    readonly row: number;
++    readonly symbol: number;
++}
++
++export interface ScatterTriggerPresenter {
++    /** Plays the trigger symbols for `durationMs`; rejects with an AbortError when `signal` aborts. Decides nothing. */
++    show(cells: readonly ScatterCell[], timing: { readonly durationMs: number }, signal: AbortSignal): Promise<void>;
++}
+diff --git a/src/features/scatterTrigger/tests/cheats.test.ts b/src/features/scatterTrigger/tests/cheats.test.ts
+new file mode 100644
+index 0000000..e5dcbc5
+--- /dev/null
++++ b/src/features/scatterTrigger/tests/cheats.test.ts
+@@ -0,0 +1,13 @@
++import { manifestSchema } from '@slot/core';
++import type { GameDefinition } from '@slot/core';
++import { defineCheats } from '@slot/net/cheats';
++import { cheatConformance } from '@slot/testkit';
++import { scatterTriggerCheats } from '../../../cheats/scatterTrigger';
++import { scatterTrigger } from '../logic';
++
++// Generated by `slot new feature` (ADR-075 QĐ 8): each cheat of scatterTrigger plays on a headless MockServer session, lands idle, leaks no
++// timer and gives the same payload twice. A cheat that answers { error } at its default values fails here.
++const symbols = Array.from({ length: 8 }, (_, i) => ({ id: i, name: `s${i}` }));
++const game: GameDefinition = { manifest: manifestSchema.parse({ id: 'scatterTriggerCheats', board: { reels: 5, rows: 3 }, symbols, features: { scatterTrigger: {} } }), features: [scatterTrigger] };
++
++cheatConformance(game, { cheats: defineCheats(scatterTriggerCheats) });
+diff --git a/src/features/scatterTrigger/tests/conformance.test.ts b/src/features/scatterTrigger/tests/conformance.test.ts
+new file mode 100644
+index 0000000..cf87b85
+--- /dev/null
++++ b/src/features/scatterTrigger/tests/conformance.test.ts
+@@ -0,0 +1,5 @@
++import { featureConformance, fx } from '@slot/testkit';
++import { scatterTrigger } from '../logic';
++
++// Three scatters (8) on row 1 and a free spins award: the afterWins handler has a show to cut.
++featureConformance(scatterTrigger, { config: { symbols: [8] }, outcome: fx.scatters(8, [0, 1, 2], { features: { freeSpins: { awarded: 10 } } }) });
+diff --git a/src/features/scatterTrigger/tests/logic.test.ts b/src/features/scatterTrigger/tests/logic.test.ts
+new file mode 100644
+index 0000000..719416c
+--- /dev/null
++++ b/src/features/scatterTrigger/tests/logic.test.ts
+@@ -0,0 +1,33 @@
++import { describe, expect, it } from 'vitest';
++import { scatterCells, scatterTrigger, scatterTriggerConfigSchema, triggeredFeature } from '../logic';
++
++describe('scatterTrigger logic', () => {
++    it('the config schema gives the defaults from {}: no symbol declared, nothing shown', () => {
++        expect(scatterTriggerConfigSchema.parse({})).toEqual({ symbols: [], features: ['freeSpins'], onRetrigger: false, durationMs: 1500 });
++        expect(scatterTrigger.id).toBe('scatterTrigger');
++    });
++
++    it('initialState() is fresh per call', () => {
++        const config = scatterTriggerConfigSchema.parse({});
++        expect(scatterTrigger.initialState(config)).toEqual({ triggers: 0 });
++        expect(scatterTrigger.initialState(config)).not.toBe(scatterTrigger.initialState(config));
++    });
++
++    it('triggeredFeature reads the award count of each listed feature', () => {
++        expect(triggeredFeature({}, ['freeSpins'])).toBeNull();
++        expect(triggeredFeature({ freeSpins: { awarded: 0 } }, ['freeSpins'])).toBeNull();
++        expect(triggeredFeature({ freeSpins: { awarded: 10 } }, ['freeSpins'])).toBe('freeSpins');
++        expect(triggeredFeature({ freeSpins: { awarded: '10' } }, ['freeSpins'])).toBeNull();
++        expect(triggeredFeature({ bonusPick: { id: 'b1', picks: 3 } }, ['freeSpins'])).toBeNull();
++        expect(triggeredFeature({ bonusPick: { id: 'b1', picks: 3 } }, ['freeSpins', 'bonusPick'])).toBe('bonusPick');
++    });
++
++    it('scatterCells lists the declared symbols reel by reel, row 0 first', () => {
++        expect(scatterCells([[8, 1], [2, 2], [9, 8]], [8, 9])).toEqual([
++            { reel: 0, row: 0, symbol: 8 },
++            { reel: 2, row: 0, symbol: 9 },
++            { reel: 2, row: 1, symbol: 8 },
++        ]);
++        expect(scatterCells([[8]], [])).toEqual([]);
++    });
++});
+diff --git a/src/features/scatterTrigger/tests/scenario.test.ts b/src/features/scatterTrigger/tests/scenario.test.ts
+new file mode 100644
+index 0000000..44994cd
+--- /dev/null
++++ b/src/features/scatterTrigger/tests/scenario.test.ts
+@@ -0,0 +1,152 @@
++import { defineFeature, manifestSchema } from '@slot/core';
++import type { Board, GameDefinition, PresenterDeps, ResumeState } from '@slot/core';
++import { bonusPick, freeSpins } from '@slot/features';
++import { fx, scenario } from '@slot/testkit';
++import type { ScenarioHandle } from '@slot/testkit';
++import { describe, expect, it } from 'vitest';
++import { z } from 'zod';
++import { scatterTrigger } from '../logic';
++
++const SCATTER = 8;
++const TRIGGER_BOARD: Board = [
++    [1, SCATTER, 2],
++    [3, SCATTER, 4],
++    [5, SCATTER, 6],
++    [1, 2, 3],
++    [4, 5, 6],
++];
++const game: GameDefinition = {
++    manifest: manifestSchema.parse({ id: 'scatterTriggerTest', board: { reels: 5, rows: 3 }, features: { scatterTrigger: {}, freeSpins: {} } }),
++    features: [scatterTrigger, freeSpins],
++};
++const config = { symbols: [SCATTER], durationMs: 1500 };
++const build = (over: Record<string, unknown> = {}) =>
++    scenario(game)
++        .feel({ stop: { minSpinMs: 0 } })
++        .features({ scatterTrigger: { ...config, ...over } })
++        .build();
++/** Queues a base spin that awards 10 free spins with three scatters and a win, then 10 quiet free spins. */
++const queueTrigger = (g: ScenarioHandle) => g.queue(fx.freeSpins(10, { board: TRIGGER_BOARD, win: 20 }), ...Array.from({ length: 10 }, () => fx.noWin()));
++const names = (g: ScenarioHandle, wanted: readonly string[]) => g.events.log.map(r => r.name as string).filter(n => wanted.includes(n));
++/** Event names in order, with the end of the root spin's wins stage (every win presentation) as 'wins.end'. */
++const timeline = (g: ScenarioHandle, wanted: readonly string[]) =>
++    g.events.log.flatMap(r => {
++        const p = r.payload as { stage?: string; spinToken?: string };
++        if ((r.name as string) === 'pipeline.stage.end' && p.stage === 'wins' && !p.spinToken?.includes('.')) return ['wins.end'];
++        return wanted.includes(r.name as string) ? [r.name as string] : [];
++    });
++const at = (g: ScenarioHandle, name: string) => g.events.log.find(r => (r.name as string) === name)?.t;
++
++const hold = (deps: PresenterDeps) => ({ hold: (signal: AbortSignal) => deps.clock.delay(1000, signal) });
++
++describe('scatterTrigger', () => {
++    it('does nothing on a spin that awards no feature, scatters on the board or not', async () => {
++        const g = await build();
++        await g.spin(fx.noWin({ board: TRIGGER_BOARD }));
++        g.expectNoEvent('scatterTrigger.start');
++        g.expectNoDanglingTimers();
++    });
++
++    it('plays after the wins stage and before the free spins intro', async () => {
++        const g = await build();
++        queueTrigger(g);
++        await g.spin();
++        expect(timeline(g, ['scatterTrigger.start', 'scatterTrigger.end', 'freeSpins.start'])).toEqual([
++            'wins.end',
++            'scatterTrigger.start',
++            'scatterTrigger.end',
++            'freeSpins.start',
++        ]);
++        const start = g.events.log.find(r => (r.name as string) === 'scatterTrigger.start')!;
++        expect(start.payload).toMatchObject({ feature: 'freeSpins', retrigger: false, cells: [0, 1, 2].map(reel => ({ reel, row: 1, symbol: SCATTER })) });
++        expect(at(g, 'scatterTrigger.end')! - start.t).toBeCloseTo(1500);
++        g.expectNoDanglingTimers();
++    });
++
++    it('a skip cuts the scatter show only: the intro still plays', async () => {
++        const g = await build();
++        queueTrigger(g);
++        const p = g.startSpin();
++        await g.advanceUntil(() => at(g, 'scatterTrigger.start') !== undefined);
++        const t0 = at(g, 'scatterTrigger.start')!;
++        await g.advance(200);
++        await g.intent('skip');
++        await g.advanceUntil(() => at(g, 'scatterTrigger.end') !== undefined);
++        expect(at(g, 'scatterTrigger.end')! - t0).toBeLessThan(1000);
++        await g.settle();
++        await p;
++        expect(names(g, ['scatterTrigger.end', 'freeSpins.start', 'freeSpins.end'])).toEqual(['scatterTrigger.end', 'freeSpins.start', 'freeSpins.end']);
++        expect(g.presenter<{ calls: string[] }>('freeSpins').calls.some(c => c.startsWith('intro'))).toBe(true);
++        g.expectNoDanglingTimers();
++    });
++
++    it('a Spin press during the win presentation drops the scatter show: the intro still plays', async () => {
++        // Stands in for any afterWins show above scatterTrigger (messageBar 50): one second the player can cut with Spin.
++        const banner = defineFeature({
++            id: 'banner',
++            configSchema: z.object({}),
++            presenters: { headless: hold, pixi: hold },
++            initialState: () => ({}),
++            stages: { afterWins: { priority: 50, run: async ctx => ctx.presenter.hold(ctx.signal).catch(() => undefined) } },
++        });
++        const g = await scenario({ manifest: manifestSchema.parse({ id: 'scatterTriggerBanner', board: { reels: 5, rows: 3 }, features: { banner: {}, scatterTrigger: {}, freeSpins: {} } }), features: [banner, scatterTrigger, freeSpins] })
++            .feel({ stop: { minSpinMs: 0 } })
++            .features({ scatterTrigger: config })
++            .build();
++        queueTrigger(g);
++        g.queue(fx.noWin());
++        const p = g.startSpin();
++        await g.advanceUntil(() => g.events.log.some(r => (r.name as string) === 'pipeline.handler.start' && (r.payload as { feature?: string }).feature === 'banner'));
++        await g.advance(100);
++        await g.intent('spin');
++        await g.settle();
++        await p;
++        g.expectNoEvent('scatterTrigger.start');
++        expect(g.presenter<{ calls: string[] }>('freeSpins').calls.some(c => c.startsWith('intro'))).toBe(true);
++        g.expectNoDanglingTimers();
++    });
++
++    it('a resumed round does not play it: the trigger was shown when the round opened', async () => {
++        const resume: ResumeState = {
++            result: { spinToken: 'opened', board: TRIGGER_BOARD, wins: { items: [], total: 0 }, totalWin: 0, balanceAfter: 9_990, features: { freeSpins: { awarded: 10 } } },
++            features: { freeSpins: { total: 10, played: 2, remaining: 8, retriggers: 0, totalWin: 0 } },
++        };
++        const g = await scenario(game)
++            .feel({ stop: { minSpinMs: 0 } })
++            .features({ scatterTrigger: config })
++            .mock({ resume })
++            .login()
++            .build();
++        g.queue(...Array.from({ length: 8 }, () => fx.noWin()));
++        await g.resume();
++        g.expectNoEvent('scatterTrigger.start');
++        expect(names(g, ['freeSpins.end'])).toEqual(['freeSpins.end']);
++        g.expectNoDanglingTimers();
++    });
++
++    it.each([
++        { onRetrigger: false, shows: 1 },
++        { onRetrigger: true, shows: 2 },
++    ])('a retrigger inside free spins shows again only with onRetrigger ($onRetrigger)', async ({ onRetrigger, shows }) => {
++        const g = await build({ onRetrigger });
++        g.queue(fx.freeSpins(10, { board: TRIGGER_BOARD }), fx.freeSpins(5, { board: TRIGGER_BOARD }), ...Array.from({ length: 14 }, () => fx.noWin()));
++        await g.spin();
++        expect(names(g, ['scatterTrigger.start'])).toHaveLength(shows);
++        g.expectNoDanglingTimers();
++    });
++
++    it('the same feature announces a bonus once bonusPick is in config.features', async () => {
++        const bonusGame: GameDefinition = {
++            manifest: manifestSchema.parse({ id: 'scatterTriggerBonus', board: { reels: 5, rows: 3 }, features: { scatterTrigger: {}, bonusPick: {} } }),
++            features: [scatterTrigger, bonusPick],
++        };
++        const g = await scenario(bonusGame)
++            .feel({ stop: { minSpinMs: 0 } })
++            .features({ scatterTrigger: { ...config, features: ['freeSpins', 'bonusPick'] } })
++            .build();
++        void g.startSpin(fx.bonus(3, { board: TRIGGER_BOARD }));
++        await g.advanceUntil(() => at(g, 'bonusPick.offer') !== undefined);
++        expect(names(g, ['scatterTrigger.start', 'scatterTrigger.end', 'bonusPick.offer'])).toEqual(['scatterTrigger.start', 'scatterTrigger.end', 'bonusPick.offer']);
++        expect(g.events.log.find(r => (r.name as string) === 'scatterTrigger.start')?.payload).toMatchObject({ feature: 'bonusPick' });
++    });
++});
+diff --git a/src/index.ts b/src/index.ts
+index cab3401..ef26bab 100644
+--- a/src/index.ts
++++ b/src/index.ts
+@@ -1,12 +1,15 @@
+ import type { GameModule } from '@slot/core';
+ import { bigWin, bonusPick, buyFeature, cascade, expandingWild, freeSpins, fundsGuard, gamble, jackpot, megaways, messageBar, nearWin, respin, standardPrefabs, stickySymbols, symbolLand, winLines } from '@slot/features';
++import { scatterTrigger } from './features/scatterTrigger/logic';
++
++export { cheats } from './cheats';
+ 
+ /**
+  * Code only (ADR-005 §1): the manifest, scenes and assets are the editor's data. Every standard feature is registered
+  * so the Features panel can turn it on; none is on until the manifest says so.
+  */
+ export const game: GameModule = {
+-    features: [bigWin, winLines, freeSpins, bonusPick, gamble, jackpot, buyFeature, nearWin, respin, stickySymbols, cascade, megaways, expandingWild, messageBar, fundsGuard, symbolLand],
++    features: [bigWin, winLines, freeSpins, bonusPick, gamble, jackpot, buyFeature, nearWin, respin, stickySymbols, cascade, megaways, expandingWild, messageBar, fundsGuard, symbolLand, scatterTrigger],
+     controllers: [],
+     prefabs: standardPrefabs,
+ };
