@@ -1,0 +1,40 @@
+{
+  "v": 2,
+  "files": {
+    "added": [
+      "prefabs/scatterTriggerRoot.prefab.json",
+      "src/cheats/index.ts",
+      "src/cheats/scatterTrigger.ts",
+      "src/features/scatterTrigger/README.md",
+      "src/features/scatterTrigger/headless/Presenter.ts",
+      "src/features/scatterTrigger/logic.ts",
+      "src/features/scatterTrigger/pixi/Presenter.test.ts",
+      "src/features/scatterTrigger/pixi/Presenter.ts",
+      "src/features/scatterTrigger/presenter.ts",
+      "src/features/scatterTrigger/tests/cheats.test.ts",
+      "src/features/scatterTrigger/tests/conformance.test.ts",
+      "src/features/scatterTrigger/tests/logic.test.ts",
+      "src/features/scatterTrigger/tests/scenario.test.ts"
+    ],
+    "modified": [
+      "manifest.json",
+      "package.json",
+      "scenes/main.scene.json",
+      "src/index.ts"
+    ],
+    "deleted": []
+  },
+  "tests": [],
+  "testsPerFile": {},
+  "kinds": [
+    "feature.add",
+    "node.add",
+    "node.set"
+  ],
+  "tools": [
+    "feature.add",
+    "feature.bind",
+    "prefab.instantiate",
+    "scene.save"
+  ]
+}
